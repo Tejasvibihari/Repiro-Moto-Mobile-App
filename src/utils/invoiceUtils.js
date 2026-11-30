@@ -9,10 +9,16 @@ import { buildInvoiceHTML, buildUpiString, getAmountDue } from './invoiceHtml';
 // The invoice layout lives in ./invoiceHtml.js (shared with the Console app and the web dashboard).
 export { buildInvoiceHTML };
 
-// Page size handed to expo-print. expo-print lays HTML out at 72 PPI, so these are
-// CSS pixels — 794 x 1123 is A4 at 96 dpi, the size the invoice pages are designed for.
-const PAGE_WIDTH = 794;
-const PAGE_HEIGHT = 1123;
+// The invoice layout is designed for an A4 page of 794 x 1123 CSS px (A4 at 96 dpi).
+// expo-print takes the PDF page size in points (1/72 in) and the two platforms map points
+// to CSS pixels differently:
+//   Android : the print engine lays out at 96 dpi (1 pt = 1.333 px), so a true A4 page is
+//             595 x 842 pt = 793 x 1123 px. Asking for 794 x 1123 *pt* made the page 33%
+//             bigger than the layout, so the invoice came out small with a big empty margin.
+//   iOS     : 1 pt = 1 px, so the page is 794 x 1123 pt (A4 proportions).
+const PAGE = Platform.OS === 'android'
+    ? { width: 595, height: 842, cssWidth: '793px', cssHeight: '1123px' }
+    : { width: 794, height: 1123, cssWidth: '794px', cssHeight: '1123px' };
 
 // If a step (QR generation, PDF render) hangs instead of failing, this stops
 // it from blocking the UI forever. Tune as needed.
@@ -91,11 +97,13 @@ export async function generateInvoicePdf(invoice, order) {
     // Load the logo as a base64 data URI (cached after first load).
     const logoDataUri = await getLogoDataUri();
 
-    const html = buildInvoiceHTML(invoice, order, { qrSvg, logoDataUri });
+    const html = buildInvoiceHTML(invoice, order, {
+        qrSvg, logoDataUri, pageWidth: PAGE.cssWidth, pageHeight: PAGE.cssHeight,
+    });
 
     try {
         const { uri } = await withTimeout(
-            Print.printToFileAsync({ html, base64: false, width: PAGE_WIDTH, height: PAGE_HEIGHT }),
+            Print.printToFileAsync({ html, base64: false, width: PAGE.width, height: PAGE.height }),
             PDF_TIMEOUT_MS,
             'PDF generation'
         );
