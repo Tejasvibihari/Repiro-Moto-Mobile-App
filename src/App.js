@@ -53,13 +53,13 @@ export default function AppEntry() {
                 <ShopClosedScreen status={shopStatus} onRetry={refreshShopStatus} checking={checkingShop} />
             )}
 
-            <UpdateModal
+            {/* <UpdateModal
                 visible={updateInfo.visible}
                 force={updateInfo.force}
                 message={updateInfo.message}
                 storeUrl={updateInfo.storeUrl}
                 onLater={() => setUpdateInfo((prev) => ({ ...prev, visible: false }))}
-            />
+            /> */}
         </View>
     );
 }

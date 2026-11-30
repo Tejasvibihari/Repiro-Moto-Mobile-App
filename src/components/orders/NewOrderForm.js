@@ -39,6 +39,8 @@ import { checkBookingAvailability, isBookingPolicyError } from '../../services/b
 import { isSlotError, getSlotErrorMessage } from '../../services/bookingTimeSlots';
 import useBookingSlots from '../../hooks/useBookingSlots';
 import TimeSlotPicker from './TimeSlotPicker';
+import ServiceInfoSheet from './ServiceInfoSheet';
+import { htmlToPlainText } from '../../utils/htmlToBlocks';
 import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -208,6 +210,12 @@ function StyledInput({ value, onChangeText, placeholder, keyboardType, multiline
 function ServiceStep({ theme, isDark, bikeLabel, pricing, selectedServices, setSelectedServices, otherServiceText, setOtherServiceText }) {
     const priced = pricing.services;
     const isDynamic = priced.length > 0;
+    // Service whose full description is open in the bottom sheet (null = closed).
+    const [infoId, setInfoId] = useState(null);
+    const infoSvc = infoId ? priced.find((svc) => svc._id === infoId) : null;
+    // Keeps the last opened service so the sheet's content doesn't vanish while it slides out.
+    const lastInfoSvc = useRef(null);
+    if (infoSvc) lastInfoSvc.current = infoSvc;
 
     const toggleService = (serviceId) => {
         if (serviceId === 'other') {
@@ -274,7 +282,7 @@ function ServiceStep({ theme, isDark, bikeLabel, pricing, selectedServices, setS
                     Services for {bikeLabel}
                 </Text>
                 <Text style={{ fontSize: 12, color: theme.colors.textMuted, marginBottom: 14 }}>
-                    Select one or more. Prices are estimates for your bike.
+                    Select one or more. Tap a service to read what's included.
                 </Text>
 
                 <View style={{ gap: 10, marginBottom: 14 }}>
@@ -283,7 +291,8 @@ function ServiceStep({ theme, isDark, bikeLabel, pricing, selectedServices, setS
                             key={svc._id}
                             svc={svc}
                             selected={selectedServices.includes(svc._id)}
-                            onPress={() => toggleService(svc._id)}
+                            onToggle={() => toggleService(svc._id)}
+                            onOpen={() => setInfoId(svc._id)}
                             theme={theme}
                             isDark={isDark}
                         />
@@ -311,6 +320,16 @@ function ServiceStep({ theme, isDark, bikeLabel, pricing, selectedServices, setS
                 </View>
 
                 {otherBox}
+
+                <ServiceInfoSheet
+                    visible={!!infoSvc}
+                    svc={infoSvc || lastInfoSvc.current}
+                    selected={!!infoSvc && selectedServices.includes(infoSvc._id)}
+                    onToggle={() => { if (!infoSvc) return; toggleService(infoSvc._id); setInfoId(null); }}
+                    onClose={() => setInfoId(null)}
+                    theme={theme}
+                    isDark={isDark}
+                />
 
                 {picked.length > 0 && !isOtherSelected && (
                     <View style={{ marginTop: 6, padding: 16, borderRadius: 16, backgroundColor: theme.colors.primary + '18', borderWidth: 1, borderColor: theme.colors.primary + '44' }}>
@@ -449,13 +468,19 @@ function ServiceStep({ theme, isDark, bikeLabel, pricing, selectedServices, setS
     );
 }
 
-// One priced service row: name, description, approximate time and the estimated price.
-function PricedServiceCard({ svc, selected, disabled, onPress, theme, isDark }) {
+// One priced service row: name, description preview, approximate time and the estimated price.
+// - Tapping the round button on the left selects / deselects the service.
+// - Tapping anywhere else opens the full (formatted) description in a bottom sheet.
+//   Services without a description simply toggle on tap.
+function PricedServiceCard({ svc, selected, disabled, onToggle, onOpen, theme, isDark }) {
     const accent = theme.colors.primary;
+    // The description is HTML from the admin panel (e.g. "<p>...</p>"); show clean text in the preview.
+    const preview = htmlToPlainText(svc.description);
+    const hasDetails = !!preview;
     return (
         <TouchableOpacity
             activeOpacity={0.8}
-            onPress={onPress}
+            onPress={hasDetails ? onOpen : onToggle}
             disabled={disabled}
             style={{
                 flexDirection: 'row',
@@ -469,20 +494,41 @@ function PricedServiceCard({ svc, selected, disabled, onPress, theme, isDark }) 
                 opacity: disabled ? 0.5 : 1,
             }}
         >
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: accent + (selected ? '25' : '15'), alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={selected ? 'checkmark' : 'construct-outline'} size={20} color={selected ? accent : theme.colors.textMuted} />
-            </View>
+            <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={onToggle}
+                disabled={disabled}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={`${selected ? 'Remove' : 'Add'} ${svc.name}`}
+                style={{
+                    width: 40, height: 40, borderRadius: 20,
+                    backgroundColor: selected ? accent : accent + '15',
+                    alignItems: 'center', justifyContent: 'center',
+                }}
+            >
+                <Ionicons name={selected ? 'checkmark' : 'add'} size={22} color={selected ? '#1a1a1a' : accent} />
+            </TouchableOpacity>
             <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 14, fontWeight: '800', color: selected ? accent : theme.colors.textPrimary }} numberOfLines={2}>{svc.name}</Text>
-                {!!svc.description && (
-                    <Text style={{ fontSize: 12, lineHeight: 17, color: theme.colors.textMuted, marginTop: 2 }} numberOfLines={2}>{svc.description}</Text>
+                {hasDetails && (
+                    <Text style={{ fontSize: 12, lineHeight: 17, color: theme.colors.textMuted, marginTop: 2 }} numberOfLines={2}>{preview}</Text>
                 )}
-                {svc.estimatedMinutes > 0 && (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 }}>
-                        <Ionicons name="time-outline" size={12} color={theme.colors.textMuted} />
-                        <Text style={{ fontSize: 11, fontWeight: '600', color: theme.colors.textMuted }}>≈ {formatMinutes(svc.estimatedMinutes)}</Text>
-                    </View>
-                )}
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 6 }}>
+                    {svc.estimatedMinutes > 0 && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                            <Ionicons name="time-outline" size={12} color={theme.colors.textMuted} />
+                            <Text style={{ fontSize: 11, fontWeight: '600', color: theme.colors.textMuted }}>≈ {formatMinutes(svc.estimatedMinutes)}</Text>
+                        </View>
+                    )}
+                    {hasDetails && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                            <Text style={{ fontSize: 11, fontWeight: '800', color: accent }}>Read details</Text>
+                            <Ionicons name="chevron-forward" size={12} color={accent} />
+                        </View>
+                    )}
+                </View>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
                 <Text style={{ fontSize: 16, fontWeight: '900', color: selected ? accent : theme.colors.textPrimary }}>{formatINR(svc.price)}</Text>
