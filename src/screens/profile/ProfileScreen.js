@@ -66,7 +66,7 @@ export default function ProfileScreen({ navigation }) {
     const totalOrders = useSelector((state) => state.user.totalOrders);
    
     // Use the custom hook to fetch profile data
-    const { loading, error } = useFetchUserProfile(userId);
+    const { loading, error, refetch } = useFetchUserProfile(userId);
     const [showLogoutPopup, setShowLogoutPopup] = useState(false);
 
     // Header animations
@@ -215,7 +215,7 @@ export default function ProfileScreen({ navigation }) {
                     />
                     <StatCard
                         icon="tools"
-                        label="Total Services"
+                        label="Services Done"
                         value={String(totalOrders ?? '0')}
                         theme={theme}
                         isDark={isDark}

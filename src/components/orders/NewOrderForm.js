@@ -104,6 +104,8 @@ const parseTimeToMinutes = (timeStr) => {
     return hours * 60 + minutes;
 };
 
+const todayYmd = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);   // the day in India
+
 // ─── Check if a time slot on a given date is within the next hour ───────────
 const isWithinNextHour = (date, timeSlotValue) => {
     const now = new Date();
@@ -1373,6 +1375,8 @@ export default function NewOrderForm({ onSubmit, onCancel, initialServiceType = 
     const [issue, setIssue] = useState('');
     const [serviceType, setServiceType] = useState(initialServiceType);
 
+    const isEmergency = serviceType === 'Emergency Repair';      // as soon as possible: no date or time slot
+
     // Coupon (optional, review step) — the code is only ever included in the
     // booking payload once verified, since the backend rejects the entire
     // booking if an unverified/invalid code is sent.
@@ -1500,14 +1504,14 @@ export default function NewOrderForm({ onSubmit, onCancel, initialServiceType = 
     // If the chosen slot stops being bookable (it filled up, or the admin changed the slots
     // while the form was open), clear it so the customer picks a valid one.
     useEffect(() => {
-        if (!preferredDate || !preferredTime || slotsLoading || slotsError) return;
+        if (isEmergency || !preferredDate || !preferredTime || slotsLoading || slotsError) return;
         const stillBookable = timeSlots.some((slot) => slot.value === preferredTime && slot.available);
         if (!stillBookable) {
             setPreferredTime('');
             setAlert({ type: 'warning', message: 'Selected time is no longer available. Please choose a new time slot.' });
             setTimeout(() => setAlert(null), 3000);
         }
-    }, [preferredDate, preferredTime, timeSlots, slotsLoading, slotsError]);
+    }, [isEmergency, preferredDate, preferredTime, timeSlots, slotsLoading, slotsError]);
 
     const animateToNext = useCallback(() => {
         Animated.timing(fadeAnim, { toValue: 0, duration: 120, useNativeDriver: true }).start(() => {
@@ -1564,8 +1568,8 @@ export default function NewOrderForm({ onSubmit, onCancel, initialServiceType = 
             if (selectedServices.includes('other') && !otherServiceText.trim()) return 'Please describe the service you need.';
         }
         if (step === 4) {
-            if (!preferredDate) return 'Please select a date.';
-            if (!preferredTime) return 'Please select a time slot.';
+            if (!isEmergency && !preferredDate) return 'Please select a date.';
+            if (!isEmergency && !preferredTime) return 'Please select a time slot.';
         }
         if (step === 0 && !city) {
             if (!coords) return 'Please select your location.';
@@ -1605,7 +1609,8 @@ export default function NewOrderForm({ onSubmit, onCancel, initialServiceType = 
         if (!city) { setAlert({ type: 'error', message: 'Could not determine city from location. Please try again.' }); return; }
         if (checkingDate) return;
 
-        const available = await checkDate(preferredDate);
+        const bookingDate = isEmergency ? todayYmd() : preferredDate;
+        const available = await checkDate(bookingDate);
         if (!available) {
             setStep(4);
             return;
@@ -1633,12 +1638,10 @@ export default function NewOrderForm({ onSubmit, onCancel, initialServiceType = 
             serviceIds: pickedPriced.map((svc) => svc._id),
             serviceType: serviceType,
             otherService: selectedServices.includes('other') ? otherServiceText.trim() : '',
-            preferredDate,
-            preferredTime: preferredTime,
+            preferredDate: bookingDate,
+            preferredTime: isEmergency ? '' : preferredTime,
             issues: issue.trim(),
             userId: user?._id,
-            status: 'Pending',
-            referralProcessed: false,
             // Only ever included once verified — an invalid/unverified code
             // would cause the backend to reject the whole booking.
             ...(appliedCoupon ? { coupon: appliedCoupon.code } : {}),
@@ -1656,7 +1659,7 @@ export default function NewOrderForm({ onSubmit, onCancel, initialServiceType = 
             }
             if (isBookingPolicyError(err)) {
                 setAvailabilityError(err.response.data);
-                setUnavailableDates((prev) => ({ ...prev, [preferredDate]: err.response.data }));
+                setUnavailableDates((prev) => ({ ...prev, [bookingDate]: err.response.data }));
                 setStep(4);
                 return;
             }
@@ -1666,7 +1669,7 @@ export default function NewOrderForm({ onSubmit, onCancel, initialServiceType = 
 
     const currentStep = STEPS[step];
     const isLastStep = step === STEPS.length - 1;
-    const dateUnavailable = step === 4 && !!preferredDate && (
+    const dateUnavailable = step === 4 && !isEmergency && !!preferredDate && (
         !!unavailableDates[preferredDate] || checkingDate === preferredDate
     );
 
@@ -1789,7 +1792,22 @@ export default function NewOrderForm({ onSubmit, onCancel, initialServiceType = 
                         />
                     )}
 
-                    {step === 4 && (
+                    {step === 4 && isEmergency && (
+                        <View style={{ padding: 18, borderRadius: 16, backgroundColor: '#FF6B6B14', borderWidth: 1, borderColor: '#FF6B6B55', flexDirection: 'row', gap: 12 }}>
+                            <MaterialCommunityIcons name="alert-octagon" size={22} color="#FF6B6B" />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 15, fontWeight: '800', color: theme.colors.textPrimary }}>As soon as possible</Text>
+                                <Text style={{ fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary, marginTop: 4 }}>
+                                    A mechanic comes today, as soon as one is free. No time slot is needed. To choose a day and time, switch to Schedule above.
+                                </Text>
+                                {availabilityError && (
+                                    <Text style={{ color: theme.colors.error || '#D64545', fontSize: 12, fontWeight: '600', marginTop: 10 }}>{availabilityError.message}</Text>
+                                )}
+                            </View>
+                        </View>
+                    )}
+
+                    {step === 4 && !isEmergency && (
                         <View>
                             <Text style={[labelStyle(theme), { marginBottom: 14 }]}>Choose a Date</Text>
                             <DateRow selectedDate={preferredDate} onSelect={handleDateSelect} unavailableDates={unavailableDates} checkingDate={checkingDate} theme={theme} isDark={isDark} />
@@ -1842,7 +1860,7 @@ export default function NewOrderForm({ onSubmit, onCancel, initialServiceType = 
                                     {estimatedTotal > 0 && (
                                         <SummaryRow icon="cash-outline" label="Estimated Cost" value={`${formatINR(estimatedTotal)} (approx.)`} theme={theme} />
                                     )}
-                                    <SummaryRow icon="calendar-outline" label="Schedule" value={`${preferredDate} · ${preferredTime}`} theme={theme} />
+                                    <SummaryRow icon="calendar-outline" label="Schedule" value={isEmergency ? 'As soon as possible' : `${preferredDate} · ${preferredTime}`} theme={theme} />
                                     {estimatedTotal > 0 && (
                                         <Text style={{ fontSize: 11, lineHeight: 16, color: theme.colors.textMuted, marginTop: 2 }}>
                                             The estimated cost is not the final bill — it may increase or decrease depending on the repair.

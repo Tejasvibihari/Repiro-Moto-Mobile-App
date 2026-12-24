@@ -33,15 +33,10 @@ export default function useVersionCheck(appKey = "mobile") {
                     params: { app: appKey, platform },
                 });
 
-                const force = !!data.forceUpdate || isOlder(currentVersion, data.minRequiredVersion);
-
-                // Exact-version-match rule: the running app must match the version
-                // currently live on the Play Store / App Store. Any mismatch (not
-                // just being behind) triggers the update prompt; dropping strictly
-                // below minRequiredVersion (or the manual forceUpdate flag) makes
-                // the prompt non-dismissable.
-                const isExactMatch = currentVersion === data.latestVersion;
-                const shouldPrompt = force || !isExactMatch;
+                // Only ask when a newer version is in the store. Someone who has the newest one is
+                // never blocked, whatever is switched on in "App Update".
+                const shouldPrompt = isOlder(currentVersion, data.latestVersion);
+                const force = shouldPrompt && (!!data.forceUpdate || isOlder(currentVersion, data.minRequiredVersion));
 
                 if (shouldPrompt) {
                     setUpdateInfo({

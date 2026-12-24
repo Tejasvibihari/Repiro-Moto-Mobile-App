@@ -1,6 +1,6 @@
 // components/settings/ChangePasswordModal.js
 // Bottom sheet modal for changing password.
-// Calls POST /api/user/auth/change-password (adjust endpoint to yours)
+// Saved through PUT /api/user/update-profile, which checks the current password
 
 import React, { useState, useRef, useEffect } from 'react';
 import {
@@ -94,7 +94,6 @@ export default function ChangePasswordModal({ visible, onClose, C, isDark }) {
     }, [visible]);
 
     const validate = () => {
-        if (!current.trim()) return 'Current password is required';
         if (next.length < 6) return 'New password must be at least 6 characters';
         if (next !== confirm) return 'Passwords do not match';
         if (next === current) return 'New password must differ from current';
@@ -107,9 +106,10 @@ export default function ChangePasswordModal({ visible, onClose, C, isDark }) {
 
         setStatus('loading'); setError('');
         try {
-            await axiosClient.post('/api/user/auth/change-password', {
+            await axiosClient.put('/api/user/update-profile', {
                 currentPassword: current,
                 newPassword: next,
+                confirmPassword: confirm,
             });
             setStatus('success');
             setTimeout(() => onClose(), 1400);
@@ -119,7 +119,7 @@ export default function ChangePasswordModal({ visible, onClose, C, isDark }) {
         }
     };
 
-    const canSubmit = current && next.length >= 6 && confirm && status !== 'loading';
+    const canSubmit = next.length >= 6 && confirm && status !== 'loading';
 
     return (
         <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
@@ -151,7 +151,7 @@ export default function ChangePasswordModal({ visible, onClose, C, isDark }) {
                                 label="Current Password"
                                 value={current}
                                 onChange={(v) => { setCurrent(v); setError(''); setStatus('idle'); }}
-                                placeholder="Enter current password"
+                                placeholder="Leave empty if you never set one"
                                 C={C} isDark={isDark}
                                 returnKeyType="next"
                                 onSubmitEditing={() => nextRef.current?.focus()}

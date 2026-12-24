@@ -100,8 +100,13 @@ export default function SettingsScreen({ navigation }) {
     const validate = () => {
         if (!form.firstName.trim()) { showToastMsg('First name is required', 'error'); return false; }
         if (!form.phone.trim()) { showToastMsg('Phone number is required', 'error'); return false; }
-        if (form.accountType === 'business' && !form.businessName.trim()) {
-            showToastMsg('Company name is required for business accounts', 'error'); return false;
+        if (form.accountType === 'business') {
+            // A business bill can only be made with all of these
+            const missing = Object.entries({ businessName: 'company name', address: 'address', city: 'city', state: 'state', gstin: 'GSTIN', pincode: 'PIN code' })
+                .filter(([key]) => !String(form[key] || '').trim()).map(([, label]) => label);
+            if (missing.length) { showToastMsg(`Business accounts also need: ${missing.join(', ')}`, 'error'); return false; }
+            if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(form.gstin.trim())) { showToastMsg('Enter a valid 15-character GSTIN', 'error'); return false; }
+            if (!/^\d{6}$/.test(form.pincode.trim())) { showToastMsg('Enter a valid 6-digit PIN code', 'error'); return false; }
         }
         return true;
     };
@@ -159,7 +164,7 @@ export default function SettingsScreen({ navigation }) {
                     <SettingsAvatar
                         avatarSource={avatarSource}
                         name={fullName || user?.firstName}
-                        memberTag={user?.accountType === 'business' ? 'BUSINESS' : 'PREMIUM'}
+                        memberTag={user?.accountType === 'business' ? 'BUSINESS' : 'MEMBER'}
                         memberSince={memberSince}
                         onAvatarChange={setAvatarAsset}
                         C={C}
@@ -208,12 +213,6 @@ export default function SettingsScreen({ navigation }) {
                                 editable={false}
                                 placeholder="email@example.com"
                                 C={C} isDark={isDark}
-                                rightSlot={
-                                    <View style={[s.verifiedBadge, { backgroundColor: 'rgba(46,204,154,0.12)' }]}>
-                                        <MaterialCommunityIcons name="check-circle" size={12} color="#2ECC9A" />
-                                        <Text style={s.verifiedText}>Verified</Text>
-                                    </View>
-                                }
                             />
                             <PasswordField label="PASSWORD" onChangeTap={() => setShowPasswordModal(true)} C={C} isDark={isDark} />
                         </View>
@@ -253,8 +252,6 @@ function makeStyles(C, isDark) {
         section: { gap: 12 },
         card: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 14, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2 },
         nameRow: { flexDirection: 'row', gap: 10 },
-        verifiedBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
-        verifiedText: { fontSize: 9, fontWeight: '700', color: '#2ECC9A' },
         ctaWrap: { gap: 6, marginTop: 4 },
         ctaBtn: { borderRadius: 12, paddingVertical: 14, alignItems: 'center', justifyContent: 'center', shadowColor: C.primary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.2, shadowRadius: 12, elevation: 6 },
         ctaInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },

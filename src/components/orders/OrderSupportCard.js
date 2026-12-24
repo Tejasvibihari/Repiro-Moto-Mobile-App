@@ -34,6 +34,7 @@
 //
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { REPLY_TIME } from '../../constants/contact';
 import React, { useRef, useEffect } from 'react';
 import {
     View,
@@ -203,7 +204,7 @@ export default function OrderSupportCard({ order, navigation }) {
                             Chat with Support
                         </Text>
                         <Text style={[card.ctaSub, { color: C.textMuted }]}>
-                            Typically replies within a few minutes
+                            Usually replies {REPLY_TIME}
                         </Text>
                     </View>
                 </View>

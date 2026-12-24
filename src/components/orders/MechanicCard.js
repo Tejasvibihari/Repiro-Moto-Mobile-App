@@ -73,30 +73,6 @@ const avStyles = StyleSheet.create({
     },
 });
 
-// ─── Star rating ──────────────────────────────────────────────────────────────
-function StarRating({ rating = 4.5, C }) {
-    const full = Math.floor(rating);
-    const half = rating % 1 >= 0.5;
-    return (
-        <View style={starStyles.row}>
-            {Array.from({ length: 5 }).map((_, i) => (
-                <MaterialCommunityIcons
-                    key={i}
-                    name={i < full ? 'star' : half && i === full ? 'star-half-full' : 'star-outline'}
-                    size={12}
-                    color={i <= full ? C.primary : C.textMuted}
-                />
-            ))}
-            <Text style={[starStyles.label, { color: C.textMuted }]}>{rating}</Text>
-        </View>
-    );
-}
-
-const starStyles = StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-    label: { fontSize: 11, fontWeight: '600', marginLeft: 2 },
-});
-
 // ─── MechanicCard ─────────────────────────────────────────────────────────────
 /**
  * Props:
@@ -142,7 +118,6 @@ export function MechanicCard({ mechanicId, onCall }) {
                 />
                 <View style={mech.textBlock}>
                     <Text style={[mech.name, { color: C.textPrimary }]}>{fullName}</Text>
-                    <StarRating rating={4.8} C={C} />
                     {!!phone && (
                         <View style={mech.phoneRow}>
                             <Ionicons name="call-outline" size={12} color={C.textMuted} />

@@ -17,11 +17,11 @@ import Loader from '../../components/common/Loader';
 import SupportOrderCard from '../../components/support/SupportOrderCard';
 import useOrder from '../../hooks/useOrder';
 import { useNavigation } from '@react-navigation/native';
-import { SUPPORT_PHONE_DISPLAY, SUPPORT_TEL_URL } from '../../constants/contact';
+import { REPLY_TIME, SUPPORT_PHONE_DIGITS, SUPPORT_PHONE_DISPLAY, SUPPORT_TEL_URL } from '../../constants/contact';
 
 
 // ── Config ────────────────────────────────────────────────────────────────────
-const WHATSAPP_NUMBER = '919876543210';
+const WHATSAPP_NUMBER = `91${SUPPORT_PHONE_DIGITS}`;
 const SUPPORT_EMAIL = 'repairomoto@gmail.com';
 
 const QUICK_LINKS = [
@@ -127,7 +127,7 @@ export default function SupportScreen({ navigation }) {
                             We're here for you
                         </Text>
                         <Text style={[styles.heroSub, { color: theme.colors.textSecondary }]}>
-                            Reach us via WhatsApp, call, or email. Typical reply time: under 2 hrs.
+                            Reach us via WhatsApp, call, or email. We usually reply {REPLY_TIME}.
                         </Text>
                     </View>
                 </View>

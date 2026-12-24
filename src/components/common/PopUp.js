@@ -128,7 +128,7 @@ const PopUp = ({
     };
 
     return (
-        <Modal transparent visible={visible} animationType="none" statusBarTranslucent>
+        <Modal transparent visible={visible} animationType="none" statusBarTranslucent onRequestClose={handleBackdrop}>
             {/* Backdrop */}
             <TouchableWithoutFeedback onPress={handleBackdrop}>
                 <Animated.View

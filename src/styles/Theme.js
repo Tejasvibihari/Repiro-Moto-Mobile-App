@@ -50,7 +50,7 @@ export const DarkTheme = {
 
         textPrimary: "#F0EAD6",   // warm off-white, never pure white
         textSecondary: "#C4A882",   // warm tan
-        textMuted: "#7A6A52",
+        textMuted: "#A39073",
 
         border: "rgba(226,167,49,0.15)",
 

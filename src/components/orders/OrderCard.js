@@ -1,4 +1,5 @@
 // components/orders/OrderCard.js
+import { formatSchedule } from '../../utils/schedule';
 import React, { useRef, useEffect } from 'react';
 import {
     View,
@@ -215,6 +216,7 @@ export default function OrderCard({ order, onPress, onCta, delay = 0 }) {
 
     // Payment status mapping
     const paymentKey = order?.paymentStatus ?? 'unpaid';
+    const cancelled = (order?.status ?? '').toLowerCase() === 'cancelled';   // nothing to pay
     const paymentCfg = PAYMENT_CONFIG[paymentKey] ?? PAYMENT_CONFIG.unpaid;
 
     const displayId = order?.orderId ?? order?._id?.slice(-6)?.toUpperCase() ?? '------';
@@ -222,7 +224,7 @@ export default function OrderCard({ order, onPress, onCta, delay = 0 }) {
     const serviceType = Array.isArray(order?.services) && order.services.length > 0
         ? order.services.join(', ')
         : 'Service';
-    const dateStr = formatDateTime(order?.preferredDate ?? order?.createdAt);
+    const dateStr = formatSchedule(order) || formatDateTime(order?.createdAt);
 
     // Entrance animation
     const translateY = useRef(new Animated.Value(24)).current;
@@ -268,7 +270,7 @@ export default function OrderCard({ order, onPress, onCta, delay = 0 }) {
                         <Text style={[s.orderLabel, { color: C.textMuted }]}>ORDER ID</Text>
                         <View style={s.badgeRow}>
                             <Badge config={statusCfg} />
-                            <Badge config={paymentCfg} />
+                            {!(cancelled && paymentKey !== 'paid') && <Badge config={paymentCfg} />}
                         </View>
                     </View>
 

@@ -1,4 +1,6 @@
 // screens/order/OrderDetailScreen.js
+import { isDiscounted, unitPrice } from '../../utils/linePrice';
+import { formatSchedule } from '../../utils/schedule';
 import React, { useEffect, useCallback, useRef, useState } from 'react';
 import {
     View,
@@ -291,9 +293,8 @@ function ServiceManifestCard({ serviceProvided = [], partsUsed = [], services = 
                         {(serviceProvided.length > 0 ? serviceProvided : services).map((s, i) => {
                             const name = typeof s === 'string' ? s : s.serviceName;
                             const price = typeof s === 'object' ? s.price : null;
-                            const discountPrice = typeof s === 'object' ? s.discountPrice : null;
                             const qty = typeof s === 'object' ? s.quantity : 1;
-                            const finalPrice = discountPrice > 0 && discountPrice < price ? discountPrice : price;
+                            const finalPrice = price == null ? null : unitPrice(s);
                             return (
                                 <View key={i} style={[smc.lineItem, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border }]}>
                                     <View style={{ flex: 1 }}>
@@ -301,7 +302,7 @@ function ServiceManifestCard({ serviceProvided = [], partsUsed = [], services = 
                                         {qty > 1 && <Text style={[smc.itemMeta, { color: C.textMuted }]}>Qty: {qty}</Text>}
                                     </View>
                                     <View style={{ alignItems: 'flex-end' }}>
-                                        {discountPrice > 0 && discountPrice < price && (
+                                        {price != null && finalPrice < price && (
                                             <Text style={[smc.strikePrice, { color: C.textMuted }]}>{fmtCurrency(price)}</Text>
                                         )}
                                         {finalPrice != null && (
@@ -326,7 +327,7 @@ function ServiceManifestCard({ serviceProvided = [], partsUsed = [], services = 
                         borderColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)',
                     }]}>
                         {partsUsed.map((p, i) => {
-                            const finalPrice = p.discountPrice > 0 && p.discountPrice < p.price ? p.discountPrice : p.price;
+                            const finalPrice = unitPrice(p);
                             return (
                                 <View key={i} style={[smc.lineItem, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border }]}>
                                     <View style={{ flex: 1 }}>
@@ -334,7 +335,7 @@ function ServiceManifestCard({ serviceProvided = [], partsUsed = [], services = 
                                         {p.quantity > 1 && <Text style={[smc.itemMeta, { color: C.textMuted }]}>Qty: {p.quantity}</Text>}
                                     </View>
                                     <View style={{ alignItems: 'flex-end' }}>
-                                        {p.discountPrice > 0 && p.discountPrice < p.price && (
+                                        {finalPrice < p.price && (
                                             <Text style={[smc.strikePrice, { color: C.textMuted }]}>{fmtCurrency(p.price)}</Text>
                                         )}
                                         <Text style={[smc.itemPrice, { color: C.textPrimary }]}>{fmtCurrency(finalPrice)}</Text>
@@ -661,7 +662,7 @@ function FullScreenPhotoViewer({ visible, photos = [], initialIndex = 0, type = 
     if (!visible) return null;
 
     return (
-        <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
+        <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
             <View style={fsv.container}>
                 <StatusBar hidden />
 
@@ -794,7 +795,7 @@ const ReasonInputModal = ({ visible, onClose, onSubmit, loading, theme }) => {
     };
 
     return (
-        <Modal transparent visible={visible} animationType="none" statusBarTranslucent>
+        <Modal transparent visible={visible} animationType="none" statusBarTranslucent onRequestClose={onClose}>
             <TouchableWithoutFeedback onPress={onClose}>
                 <Animated.View style={[
                     rim.backdrop,
@@ -1025,21 +1026,7 @@ function OrderHeaderCard({ order, C, isDark, onCancel, onReschedule, onViewInvoi
     const bikeName = `${order.selectedBrand ?? ''} ${order.selectedModel ?? ''}`.trim();
     const modelFull = order.modelName ? `${bikeName} ${order.modelName}` : bikeName;
 
-    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const estimatedDateStr = (() => {
-        if (!order.preferredDate) return null;
-        const d = new Date(order.preferredDate);
-        if (isNaN(d.getTime())) return null;
-        const dayName = DAYS[d.getDay()];
-        const mon = MONTHS[d.getMonth()];
-        const day = d.getDate();
-        let hrs = d.getHours();
-        const mins = String(d.getMinutes()).padStart(2, '0');
-        const ampm = hrs >= 12 ? 'PM' : 'AM';
-        hrs = hrs % 12 || 12;
-        return `${dayName}, ${mon} ${day} · ${hrs}:${mins} ${ampm}`;
-    })();
+    const estimatedDateStr = formatSchedule(order, { weekday: true });
 
     return (
         <Animated.View style={{ opacity: fadeIn, transform: [{ translateY: slideY }] }}>
@@ -1056,7 +1043,7 @@ function OrderHeaderCard({ order, C, isDark, onCancel, onReschedule, onViewInvoi
                     {modelFull || 'Unknown Bike'}
                 </Text>
 
-                {estimatedDateStr && (
+                {!!estimatedDateStr && (
                     <View style={hdr.etaRow}>
                         <Ionicons name="time-outline" size={13} color={C.textMuted} />
                         <Text style={[hdr.eta, { color: C.textMuted }]}>Scheduled: {estimatedDateStr}</Text>
@@ -1257,15 +1244,12 @@ function InvoiceModal({ visible, invoice, order, onClose, theme, loading }) {
     const isFullWallet = pd.method === 'referral';
 
     // ── Per-item discount helper ───────────────────────────────────────────────
-    const hasItemDiscount = (item) =>
-        safeNum(item.discountPrice) > 0 &&
-        safeNum(item.discountPrice) < safeNum(item.price);
+    const hasItemDiscount = isDiscounted;
 
-    const effectivePrice = (item) =>
-        hasItemDiscount(item) ? safeNum(item.discountPrice) : safeNum(item.price);
+    const effectivePrice = unitPrice;
 
     return (
-        <Modal transparent visible={visible} animationType="slide" statusBarTranslucent>
+        <Modal transparent visible={visible} animationType="slide" statusBarTranslucent onRequestClose={onClose}>
             <View style={[invM.container, { backgroundColor: isDark ? '#0F0E0B' : '#F5F2EB' }]}>
 
                 {/* ── Header ───────────────────────────────────────────────── */}

@@ -30,11 +30,6 @@ try {
     RazorpayCheckout = require('react-native-razorpay').default;
 } catch (_) { }
 
-// const RAZORPAY_KEY_ID =
-//     Constants.expoConfig?.extra?.razorpayKeyId ??
-//     Constants.manifest?.extra?.razorpayKeyId ??
-//     '';
-const RAZORPAY_KEY_ID = 'rzp_live_SsRQTgiP5VS9yl';
 const { width: W } = Dimensions.get('window');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -793,13 +788,6 @@ const rzpInfo = StyleSheet.create({
 
 // ─── 7. Razorpay payment initiator ───────────────────────────────────────────
 async function initiateRazorpay({ order, useReferral = false }) {
-    if (!RAZORPAY_KEY_ID) {
-        return {
-            success: false,
-            error: 'Razorpay key is not configured. Add RAZORPAY_KEY_ID to your .env and app.config.js extra field.',
-        };
-    }
-
     // Step 1: Ask backend to create order (backend verifies referral balance server-side)
     let backendData;
     try {
@@ -854,11 +842,15 @@ async function initiateRazorpay({ order, useReferral = false }) {
         };
     }
 
+    // The server sends the key that belongs to its own Razorpay account (live or test)
+    const key = backendData.keyId;
+    if (!key) return { success: false, error: 'Online payment is not available right now. Please pay the mechanic in cash or contact support.' };
+
     const amountPaisa = backendData.amount;
     const options = {
         description: `Payment for Order #${order.orderId}`,
         currency: backendData.currency ?? 'INR',
-        key: RAZORPAY_KEY_ID,
+        key,
         amount: amountPaisa,
         order_id: rzpOrderId,
         name: 'Repairo Moto',
@@ -869,13 +861,11 @@ async function initiateRazorpay({ order, useReferral = false }) {
         },
         theme: { color: '#e2a731' },
     };
-    console.log('RAZORPAY_OPTIONS_DEBUG', JSON.stringify(options));
 
     try {
         const paymentData = await RazorpayCheckout.open(options);
         return { success: true, data: paymentData };
     } catch (err) {
-        console.log('RAZORPAY_ERROR_RAW', JSON.stringify(err));
         if (err?.code === 2) return { success: false, dismissed: true };
         return {
             success: false,

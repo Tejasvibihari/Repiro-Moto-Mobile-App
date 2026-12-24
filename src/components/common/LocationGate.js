@@ -11,6 +11,7 @@ import NotServiceableScreen from "../../screens/location/NotServiceableScreen";
 
 export default function LocationGate({ children }) {
     const { status, retry } = useLocationCheck();
+    const locationError = useSelector((s) => s.location.errorMessage);
     const mode = useSelector((s) => s.theme.mode);
     const theme = mode === "dark" ? DarkTheme : LightTheme;
     const insets = useSafeAreaInsets();
@@ -60,7 +61,7 @@ export default function LocationGate({ children }) {
     }
 
     if (status === "error") {
-        // Permission denied or network failure — show a friendly prompt
+        const denied = locationError === "permission_denied";
         return (
             <View
                 style={[
@@ -72,20 +73,22 @@ export default function LocationGate({ children }) {
                     },
                 ]}
             >
-                <Ionicons name="location-outline" size={52} color={theme.colors.textMuted} />
+                <Ionicons name={denied ? "location-outline" : "cloud-offline-outline"} size={52} color={theme.colors.textMuted} />
                 <Text style={[styles.errorHeading, { color: theme.colors.textPrimary }]}>
-                    Location Access Needed
+                    {denied ? "Location Access Needed" : "Could Not Check Your Area"}
                 </Text>
                 <Text style={[styles.errorSub, { color: theme.colors.textSecondary }]}>
-                    Please allow location permission so we can check if your area is serviceable. If the permission dialog doesn't appear, we'll open Settings so you can enable it.
+                    {denied
+                        ? "Please allow location permission so we can check if your area is serviceable. If the permission dialog doesn't appear, we'll open Settings so you can enable it."
+                        : "Check your internet connection and that location is switched on, then try again."}
                 </Text>
                 <TouchableOpacity
                     style={[styles.retryBtn, { backgroundColor: theme.colors.primary }]}
-                    onPress={handleGrantAndRetry}
+                    onPress={denied ? handleGrantAndRetry : retry}
                     activeOpacity={0.8}
                 >
                     <Ionicons name="refresh-outline" size={18} color="#1a1a1a" />
-                    <Text style={styles.retryLabel}>Grant & Retry</Text>
+                    <Text style={styles.retryLabel}>{denied ? "Grant & Retry" : "Try Again"}</Text>
                 </TouchableOpacity>
             </View>
         );

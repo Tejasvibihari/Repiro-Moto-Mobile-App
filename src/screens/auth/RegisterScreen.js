@@ -40,7 +40,6 @@ export default function RegisterScreen({ navigation }) {
                 ...rest,
                 referredBy: referralCode || null,
             };
-            console.log(payload)
             const response = await axiosClient.post('/api/user/auth/user-sign-up', payload);
             showAlert(response.data?.message || 'Registration successful! Redirecting to login...', 'success');
             setTimeout(() => {
@@ -48,7 +47,6 @@ export default function RegisterScreen({ navigation }) {
             }, 2000);
         } catch (error) {
             const message = error.response?.data?.message || 'Registration failed. Please try again.';
-            console.log(error);
             showAlert(message, 'error');
         } finally {
             setLoading(false);

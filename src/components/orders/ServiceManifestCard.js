@@ -4,6 +4,7 @@
 //   - Replacement Parts (partsUsed[])
 // Each line item: name + qty + price, with discount strike-through if applicable
 
+import { unitPrice } from '../../utils/linePrice';
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -14,9 +15,8 @@ import { LightTheme, DarkTheme } from '../../styles/Theme';
 const fmt = (n) => `₹${Number(n ?? 0).toFixed(2)}`;
 
 // ─── Single line item ─────────────────────────────────────────────────────────
-function LineItem({ name, qty, price, discountPrice, C, isDark, icon, iconLib = 'mci' }) {
-    const hasDiscount = discountPrice && discountPrice > 0 && discountPrice < price;
-    const finalPrice = hasDiscount ? discountPrice : price;
+function LineItem({ name, qty, price, finalPrice = price, C, isDark, icon, iconLib = 'mci' }) {
+    const hasDiscount = finalPrice < price;
 
     return (
         <View style={li.row}>
@@ -134,7 +134,7 @@ export default function ServiceManifestCard({ serviceProvided = [], partsUsed = 
                                         name={svc.serviceName}
                                         qty={svc.quantity}
                                         price={svc.price}
-                                        discountPrice={svc.discountPrice}
+                                        finalPrice={unitPrice(svc)}
                                         C={C}
                                         isDark={isDark}
                                         icon="wrench"
@@ -178,7 +178,7 @@ export default function ServiceManifestCard({ serviceProvided = [], partsUsed = 
                                     name={part.partName}
                                     qty={part.quantity}
                                     price={part.price}
-                                    discountPrice={part.discountPrice}
+                                    finalPrice={unitPrice(part)}
                                     C={C}
                                     isDark={isDark}
                                     icon="cog"

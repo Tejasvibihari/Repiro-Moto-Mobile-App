@@ -89,14 +89,10 @@ const ats = StyleSheet.create({
 
 // Business fields remain the same
 function BusinessFields({ visible, form, setForm, C, isDark }) {
-    const height = useRef(new Animated.Value(0)).current;
-    useEffect(() => {
-        Animated.timing(height, { toValue: visible ? 1 : 0, duration: 240, useNativeDriver: false }).start();
-    }, [visible]);
-    const animatedHeight = height.interpolate({ inputRange: [0, 1], outputRange: [0, 380] });
+    if (!visible) return null;
 
     return (
-        <Animated.View style={{ height: animatedHeight, overflow: 'hidden' }}>
+        <View>
             <View style={bf.wrap}>
                 <Text style={[bf.hint, { color: C.textMuted }]}>Business details for invoicing</Text>
 
@@ -150,7 +146,7 @@ function BusinessFields({ visible, form, setForm, C, isDark }) {
                     </View>
                     <View style={{ flex: 1 }}>
                         <SettingsField
-                            label="ZIP Code"
+                            label="PIN Code"
                             value={form.pincode}
                             onChangeText={(v) => setForm((f) => ({ ...f, pincode: v }))}
                             placeholder="000000"
@@ -160,7 +156,7 @@ function BusinessFields({ visible, form, setForm, C, isDark }) {
                     </View>
                 </View>
             </View>
-        </Animated.View>
+        </View>
     );
 }
 const bf = StyleSheet.create({

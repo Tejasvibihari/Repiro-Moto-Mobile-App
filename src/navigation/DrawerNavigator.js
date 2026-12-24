@@ -56,7 +56,7 @@ const GROUP_1 = [
     { name: 'Home', label: 'Home', icon: 'home-outline', iconActive: 'home', lib: 'ion' },
     { name: 'Orders', label: 'Orders', icon: 'construct-outline', iconActive: 'construct', lib: 'ion' },
     // { name: 'Wallet', label: 'Wallet', icon: 'wallet-outline', iconActive: 'wallet', lib: 'ion' },
-    { name: 'QrCodeScreen', label: 'Referal QR', icon: 'qr-code-outline', iconActive: 'qr-code', lib: 'ion' },
+    { name: 'QrCodeScreen', label: 'Referral QR', icon: 'qr-code-outline', iconActive: 'qr-code', lib: 'ion' },
     { name: 'MyBikes', label: 'My Bikes', icon: 'bicycle', iconActive: 'bicycle', lib: 'mci' },
 ];
 
@@ -153,8 +153,8 @@ function CustomDrawerContent(props) {
     }, []);
 
     const avatarSource = user?.profileImage ? { uri: getImageUrl(user.profileImage) } : null;
-    const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Alex Sterling';
-    const memberTag = user?.memberTag ?? 'Gold Member';
+    const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Welcome';
+    const memberTag = user?.accountType === 'business' ? 'Business account' : 'Member';
     const tagline = user?.tagline ?? 'Precision Atelier Enthusiast';
 
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);

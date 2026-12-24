@@ -206,7 +206,7 @@ export default function PhoneLoginForm({ onAuthenticated, initialPhone = '', aut
 
             <TouchableOpacity activeOpacity={1} onPress={() => otpRef.current?.focus()} style={s.boxRow}>
                 {Array.from({ length: OTP_LENGTH }).map((_, i) => (
-                    <View key={i} style={[s.box, { borderColor: i === otp.length ? C.primary : 'transparent' }]}>
+                    <View key={i} style={[s.box, { borderColor: i === otp.length ? C.primary : C.textMuted }]}>
                         <Text style={[s.boxText, { color: C.textPrimary }]}>{otp[i] || ''}</Text>
                     </View>
                 ))}

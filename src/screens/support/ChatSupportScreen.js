@@ -1,5 +1,6 @@
 // screens/support/ChatSupportScreen.js
 
+import { REPLY_TIME } from '../../constants/contact';
 import React, {
     useState,
     useEffect,
@@ -383,7 +384,7 @@ export default function ChatSupportScreen({ route, navigation }) {
                         <Text style={[styles.headerSub, {
                             color: connected ? '#2ECC9A' : theme.colors.textMuted,
                         }]}>
-                            {adminTyping ? 'Typing…' : connected ? 'Online · Replies in ~2 hrs' : 'Connecting…'}
+                            {adminTyping ? 'Typing…' : connected ? `Online · Replies ${REPLY_TIME}` : 'Connecting…'}
                         </Text>
                     </View>
                 </View>

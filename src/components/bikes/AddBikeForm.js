@@ -371,6 +371,16 @@ export default function AddBikeForm({ onSubmit, loading = false, initialData = n
         fetchModels();
     }, [selectedBrand]);
 
+    // A message goes away as soon as its field is filled
+    useEffect(() => {
+        setErrors((e) => ({
+            ...(e.brand && !selectedBrand && { brand: e.brand }),
+            ...(e.model && !selectedModel && { model: e.model }),
+            ...(e.cc && !cc && { cc: e.cc }),
+            ...(e.bsStandard && !bsStandard && { bsStandard: e.bsStandard }),
+        }));
+    }, [selectedBrand, selectedModel, cc, bsStandard]);
+
     // ── Validation ────────────────────────────────────────────────────────────
     const validate = () => {
         const e = {};

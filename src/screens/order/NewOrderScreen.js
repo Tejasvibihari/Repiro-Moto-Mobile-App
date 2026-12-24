@@ -29,13 +29,15 @@ export default function NewOrderScreen() {
 
     const [loading, setLoading] = useState(false);
     const [successPopup, setSuccessPopup] = useState(false);
+    const [newOrder, setNewOrder] = useState(null);
     const [errorPopup, setErrorPopup] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
 
     const handleSubmit = async (payload) => {
         setLoading(true);
         try {
-            await axiosClient.post('/api/admin/order/userorder', payload);
+            const { data } = await axiosClient.post('/api/admin/order/userorder', payload);
+            setNewOrder(data.order || data.newOrder || data.data || null);
             setSuccessPopup(true);
         } catch (err) {
             // The admin may have closed the shop / Emergency window may have ended since the
@@ -74,7 +76,10 @@ export default function NewOrderScreen() {
                 secondaryLabel="Go Home"
                 onPrimary={() => {
                     setSuccessPopup(false);
-                    // Navigate to the Orders tab inside the bottom navigator
+                    if (newOrder?._id) {
+                        navigation.replace('OrderDetail', { orderId: newOrder._id, order: newOrder });
+                        return;
+                    }
                     navigation.navigate('Main', {
                         screen: 'Home',
                         params: { screen: 'Orders' },

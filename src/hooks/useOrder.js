@@ -32,7 +32,7 @@ const useOrder = () => {
 
     // Auto-fetch on mount
     useEffect(() => {
-        fetchOrders();
+        fetchOrders().catch(() => { });   // the message is in `error`
     }, [fetchOrders]);
 
     /**

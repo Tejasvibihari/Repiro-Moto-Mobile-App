@@ -121,7 +121,7 @@ export default function SettingsAvatar({ avatarSource, name, memberTag, memberSi
     ];
 
     const initials = (name ?? '').split(' ').slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join('');
-    const year = memberSince ? new Date(memberSince).getFullYear() : new Date().getFullYear();
+    const year = memberSince ? new Date(memberSince).getFullYear() : null;
 
     return (
         <>
@@ -140,8 +140,8 @@ export default function SettingsAvatar({ avatarSource, name, memberTag, memberSi
                 </TouchableOpacity>
                 <Text style={[s.name, { color: C.textPrimary }]}>{name || 'User'}</Text>
                 <View style={s.tagRow}>
-                    <MaterialCommunityIcons name="crown" size={11} color={C.primary} />
-                    <Text style={[s.tag, { color: C.primary }]}>{memberTag} since {year}</Text>
+                    <MaterialCommunityIcons name="account-check" size={11} color={C.primary} />
+                    <Text style={[s.tag, { color: C.primary }]}>{memberTag}{year ? ` since ${year}` : ''}</Text>
                 </View>
             </Animated.View>
 

@@ -247,7 +247,7 @@ function QuickActions({ onBookService, onEmergency, C, isDark }) {
                     <View style={[qa.iconWrap, { backgroundColor: 'rgba(0,0,0,0.15)' }]}>
                         <MaterialCommunityIcons name={a.icon} size={17} color={a.textColor} />
                     </View>
-                    <Text style={[qa.label, { color: a.textColor }]} numberOfLines={1}>
+                    <Text style={[qa.label, { color: a.textColor }]} numberOfLines={2}>
                         {a.label}
                     </Text>
                 </TouchableOpacity>
@@ -288,8 +288,11 @@ const ORDER_STATUS_CFG = {
     'completed': { color: '#2ECC9A', icon: 'check-circle-outline', label: 'Completed' },
     'cancelled': { color: '#FF6B6B', icon: 'close-circle-outline', label: 'Cancelled' },
 };
-function RecentOrderCard({ order, onPress, C, isDark }) {
-    if (!order) return null;
+// Split in two, so the hooks always run in the same order when the first order arrives
+function RecentOrderCard(props) {
+    return props.order ? <RecentOrder {...props} /> : null;
+}
+function RecentOrder({ order, onPress, C, isDark }) {
     const statusKey = (order.status ?? 'pending').toLowerCase();
     const cfg = ORDER_STATUS_CFG[statusKey] ?? ORDER_STATUS_CFG['pending'];
     const isActive = ['pending', 'in progress', 'mechanic assigned'].includes(statusKey);

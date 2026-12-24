@@ -7,6 +7,7 @@
 //   - Empty state
 //   - Pull-to-refresh
 
+import { useFocusEffect } from '@react-navigation/native';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
     View,
@@ -206,15 +207,22 @@ export default function OrderScreen({ navigation }) {
     const filtered = activeFilter === 'all'
         ? sorted
         : sorted.filter(o =>
-            (o.status ?? '').toLowerCase().replace(' ', '_') === activeFilter
+            (o.status ?? '').toLowerCase().replace(/ /g, '_') === activeFilter
         );
 
     // ── Pull-to-refresh ───────────────────────────────────────────────────────
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
-        await refetch?.();
+        await refetch().catch(() => { });
         setRefreshing(false);
     }, [refetch]);
+
+    // Coming back from an order: show its new date and status
+    const firstFocus = useRef(true);
+    useFocusEffect(useCallback(() => {
+        if (firstFocus.current) firstFocus.current = false;
+        else refetch().catch(() => { });
+    }, [refetch]));
 
     // ── Navigation handlers ───────────────────────────────────────────────────
     const handleCardPress = (order) => {
