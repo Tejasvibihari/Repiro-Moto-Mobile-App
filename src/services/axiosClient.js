@@ -2,6 +2,7 @@
 import axios from 'axios';
 import { store } from '../store';
 import { logout } from '../store/slices/authSlice';
+import { Alert } from 'react-native';
 
 
 const axiosClient = axios.create({
@@ -28,9 +29,15 @@ axiosClient.interceptors.request.use(
 axiosClient.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
+        const { status, data } = error.response ?? {};
+        // `isLoggedIn` is false once the first response has logged out, so the message shows only once
+        // (and the login screen keeps showing its own error for a suspended account).
+        const suspended = data?.code === 'ACCOUNT_SUSPENDED' && store.getState().auth.isLoggedIn;
+        if (status === 401 || suspended) {
             store.dispatch(logout());
-            // Optional: emit event or use navigation ref to redirect
+        }
+        if (suspended) {
+            Alert.alert('Account suspended', data.message);
         }
         return Promise.reject(error);
     }

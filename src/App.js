@@ -10,6 +10,7 @@ import DynamicStatusBar from "./components/common/DynamicStatusBar";
 import LocationGate from "./components/common/LocationGate";
 import UpdateModal from "./components/common/UpdateModal";
 import useVersionCheck from "./utils/useVersionCheck";
+import useAccountCheck from "./hooks/useAccountCheck";
 import ShopClosedScreen from "./screens/closed/ShopClosedScreen";
 import { useShopStatus } from "./context/ShopStatusContext";
 
@@ -20,6 +21,8 @@ export default function AppEntry() {
     const mode = useSelector((state) => state.theme.mode);
     const theme = mode === "dark" ? DarkTheme : LightTheme;
     const { status: shopStatus, refresh: refreshShopStatus, refreshing: checkingShop } = useShopStatus();
+
+    useAccountCheck();
 
     // Force-update check — runs once on launch regardless of login state,
     // so even logged-out users on a stale build get prompted.
